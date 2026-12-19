@@ -159,25 +159,25 @@
     a: A(52, 0, 0, 0, 178, 178), b: A(52, 12, -40, 62, 180, 180), x: A(52, 12, -40, 55, 180, 180, { rd: 35 }),
     cap: ['Stand tall, bar at your thighs', 'Hips back, back flat, bar close', 'Back rounds'] });
   dup('hinge_rdl', 'hinge_db_rdl', { wt: 'db' });
-  def('hinge_bridge', { main: ['glutes'], help: ['hams', 'abs'],
-    a: AA(74, 91, -35, -130, -90, 95, 95, { hd: -90 }), b: AA(74, 91, -15, -80, -105, 120, 100, { hd: -95 }), x: AA(74, 91, -15, -65, -100, 120, 100, { hd: -95 }),
+  def('hinge_bridge', { yaw: -0.3, main: ['glutes'], help: ['hams', 'abs'],
+    a: AA(74, 91, -35, -130, -90, 95, 95, { hd: -90 }), b: AA(74, 91, -15, -80, -105, 120, 100, { hd: -95 }), x: AA(74, 91, -15, -55, -98, 120, 100, { hd: -95 }),
     cap: ['Lie down, knees bent', 'Squeeze glutes: shoulders to knees in one line', 'Hips too high, lower back arches'] });
 
   // ---- pushes
   const BENCH = [['bench', 6, 72, 74]];
   def('hpush_bench', { wt: 'bar', props: BENCH, main: ['chest'], help: ['triceps', 'shoulders'],
-    a: H(45, 69, 100, 175, -90, 0, 0, { hd: -90 }), b: H(45, 69, 100, 175, -90, 150, -10, { hd: -90 }), x: H(45, 69, 100, 175, -90, 165, -45, { hd: -90 }),
+    a: H(45, 69, 100, 175, -90, 0, 0, { hd: -90 }), b: H(45, 69, 100, 175, -90, 121, -12, { hd: -90 }), x: H(45, 69, 100, 175, -90, -97, 51, { hd: -90 }),
     cap: ['Bar over your chest, arms straight', 'Lower to mid-chest, elbows tucked', 'Bar lands near your neck'] });
-  dup('hpush_bench', 'hpush_db', { wt: 'db' });
-  def('hpush_pushup', { main: ['chest'], help: ['triceps', 'shoulders', 'abs'],
-    a: AA(14, 90, 70, 70, 70, 180, 180, { foot: false, hd: 65 }), b: AA(14, 90, 85, 85, 85, -100, 140, { foot: false, hd: 80 }), x: AA(14, 90, 70, 102, 55, 180, 180, { foot: false, hd: 55 }),
+  dup('hpush_bench', 'hpush_db', { wt: 'db', cap: ['Dumbbells over your chest, arms straight', 'Lower to mid-chest, elbows tucked', 'Dumbbells land near your neck'] });
+  def('hpush_pushup', { yaw: -0.3, main: ['chest'], help: ['triceps', 'shoulders', 'abs'],
+    a: AA(14, 90, 70, 70, 70, 180, 180, { foot: false, hd: 65 }), b: AA(14, 90, 85, 85, 85, -100, 140, { foot: false, hd: 80 }), x: AA(14, 90, 82, 82, 48, 180, 180, { foot: false, hd: 55 }),
     cap: ['Straight line from head to heels', 'Chest near the floor, elbows tucked', 'Hips sag'] });
-  def('vpush_ohp', { wt: 'bar', main: ['shoulders'], help: ['triceps', 'abs'],
+  def('vpush_ohp', { yaw: -0.3, wt: 'bar', main: ['shoulders'], help: ['triceps', 'abs'],
     a: A(45, 0, 0, 0, 160, -10), b: A(45, 0, 0, 2, 3, 3), x: A(45, 0, 0, -25, 12, 12),
     cap: ['Bar at your collarbones', 'Press straight up, head through', 'Back arches, bar goes forward'] });
-  dup('vpush_ohp', 'vpush_db', { wt: 'db' });
-  def('vpush_pike', { main: ['shoulders'], help: ['triceps', 'chest'],
-    a: AA(22, 91, 20, 20, 120, 175, 178), b: AA(22, 91, 20, 20, 145, -110, 150), x: AA(22, 91, 50, 55, 100, 170, 175),
+  dup('vpush_ohp', 'vpush_db', { wt: 'db', cap: ['Dumbbells at your shoulders', 'Press straight up, head through', 'Back arches, dumbbells go forward'] });
+  def('vpush_pike', { yaw: -0.3, main: ['shoulders'], help: ['triceps', 'chest'],
+    a: AA(22, 91, 20, 20, 120, 175, 178), b: AA(22, 91, 20, 20, 145, -110, 150), x: AA(22, 90, 70, 70, 70, 180, 180, { foot: false, hd: 65 }),
     cap: ['Hips high, an upside-down V', 'Lower your head between your hands', 'Hips drop: now it is a plain push-up'] });
 
   // ---- pulls
@@ -209,25 +209,25 @@
   def('delts_y', { main: ['shoulders'], help: ['back'],
     a: AA(0, 90, 88, 88, 88, 90, 90, { foot: false, hd: 80 }), b: AA(0, 90, 88, 88, 88, 65, 55, { foot: false, hd: 80 }), x: AA(0, 90, 88, 88, 68, 62, 52, { foot: false, hd: 60 }),
     cap: ['Lie face down, arms long', 'Lift arms by squeezing your upper back', 'Chest and neck lift off the floor'] });
-  def('biceps_curl', { wt: 'db', main: ['biceps'], help: [],
+  def('biceps_curl', { yaw: -0.3, wt: 'db', main: ['biceps'], help: [],
     a: A(45, 0, 0, 0, 180, 180), b: A(45, 0, 0, 0, 180, 15), x: A(45, 0, 0, -12, 140, 15),
     cap: ['Arms hang, elbows at your sides', 'Curl up, elbows stay put', 'Elbow swings and body leans back'] });
   dup('biceps_curl', 'biceps_pack', { wt: 'bag' });
-  def('triceps_ext', { wt: 'db', main: ['triceps'], help: ['shoulders'],
-    a: A(45, 0, 0, 0, 0, -160), b: A(45, 0, 0, 0, 0, 0), x: A(45, 0, 0, -15, 25, -150),
+  def('triceps_ext', { yaw: -0.3, wt: 'db', main: ['triceps'], help: ['shoulders'],
+    a: A(45, 0, 0, 0, 0, -160), b: A(45, 0, 0, 0, 0, 0), x: A(45, 0, 0, -22, 30, -145),
     cap: ['Weight behind your head, elbows up', 'Straighten your arms overhead', 'Elbows flare, back arches'] });
   dup('hpush_pushup', 'triceps_diamond', {});
 
   // ---- core and calves
-  def('core_deadbug', { main: ['abs'], help: [],
+  def('core_deadbug', { yaw: -0.3, main: ['abs'], help: [],
     a: H(60, 84, 0, 90, -90, 0, 0, { hd: -90, foot: false }),
     b: H(60, 84, 80, 85, -90, -100, -100, { hd: -90, foot: false, l2: [0, 90], a2: [0, 0] }),
-    x: H(60, 80, 80, 85, -70, -100, -100, { hd: -80, foot: false, l2: [0, 90], a2: [0, 0] }),
+    x: H(60, 74, 80, 85, -102, -100, -100, { hd: -95, foot: false, l2: [0, 90], a2: [0, 0] }),
     cap: ['Knees and hips at 90 degrees, arms up', 'Lower opposite arm and leg, back flat', 'Lower back lifts off the floor'] });
-  def('core_birddog', { main: ['abs'], help: ['glutes', 'lowback'],
+  def('core_birddog', { yaw: -0.3, main: ['abs'], help: ['glutes', 'lowback'],
     a: H(48, 68, 180, -90, 90, 180, 180, { hd: 70 }),
     b: H(48, 68, -88, -90, 90, 85, 85, { hd: 70, foot: false, l2: [180, -90], a2: [180, 180] }),
-    x: H(48, 68, -62, -70, 98, 70, 70, { hd: 60, foot: false, l2: [180, -90], a2: [180, 180] }),
+    x: H(48, 70, -45, -55, 105, 70, 70, { hd: 60, foot: false, l2: [180, -90], a2: [180, 180] }),
     cap: ['On hands and knees, back flat', 'Reach opposite arm and leg, level', 'Leg swings too high, back sags'] });
   def('calf', { main: ['calves'], help: [],
     a: A(45, 0, 0, 0, 180, 180), b: A(45, 0, 0, 0, 180, 180, { lift: 6 }), x: A(45, 0, 0, 0, 180, 180, { lift: 3 }),

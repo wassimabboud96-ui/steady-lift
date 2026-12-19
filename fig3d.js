@@ -197,7 +197,7 @@
   }
   function reset(exId) {
     const vs = view[exId]; if (!vs) return;
-    vs.ty = YAW0; vs.tp = PITCH0; anim.add(exId); kick();
+    vs.ty = vs.y0; vs.tp = PITCH0; anim.add(exId); kick();
   }
 
   // ---------- panels
@@ -211,7 +211,7 @@
   }
   function build(el) {
     const exId = el.dataset.ex, e = entry(exId), spec = e.spec, caps = spec.cap;
-    if (!view[exId]) view[exId] = { yaw: YAW0, ty: YAW0, pitch: PITCH0, tp: PITCH0 };
+    if (!view[exId]) { const y0 = spec.yaw !== undefined ? spec.yaw : YAW0; view[exId] = { yaw: y0, ty: y0, y0, pitch: PITCH0, tp: PITCH0 }; }
     const p = { el, exId, e, pics: [] };
     el.classList.add('live');
     const stages = el.querySelectorAll('.stage');
