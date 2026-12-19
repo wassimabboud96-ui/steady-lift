@@ -590,6 +590,10 @@
       case 'ob': {
         const o = S.profile && tab === 'settings' ? ui.edit : ui.ob;
         const b = $('ob-body'); if (b) o.body = b.value;
+        if (el.dataset.k === 'unit' && el.dataset.v !== o.unit) {   // convert the typed body weight to the new unit
+          const n = parseFloat(String(o.body).replace(',', '.'));
+          if (isFinite(n) && n > 0) o.body = String(Math.round((el.dataset.v === 'lb' ? n * E.KG_LB : n / E.KG_LB) * 10) / 10);
+        }
         o[el.dataset.k] = el.dataset.k === 'days' ? Number(el.dataset.v) : el.dataset.v; break;
       }
       case 'skipsetup': S.profile = createProfile(ui.ob); S.program = E.buildProgram(S.profile); ui.started = false; ui.top = true; save(); break;
