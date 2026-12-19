@@ -4,6 +4,8 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const MAXW = 450, MAXR = 100;   // kg and reps: far above any real set, stops typos like 99999
+  const setOk = (e, s) => s.r >= 1 && (EX[e.exId].bw || s.w > 0);
 
   function fresh() { return { v: 1, profile: null, program: null, progress: {}, history: [], bodyLog: [], current: null }; }
   function load() {
@@ -111,10 +113,10 @@
   }
 
   function safetyNote(sess) {
-    if (S.profile.safe) return '';
+    if (S.profile.safe || S.history.length) return '';
     const bar = sess.exercises.some(e => e.exId === 'squat_bb' || e.exId === 'hpush_bench');
     return `<div class="banner warm"><b>Safety.</b> ${bar ? 'Set the rack safety arms (or ask a spotter) for squats and bench press. ' : ''}Muscle burn is normal; stop if you feel sharp or joint pain.
-      <button class="chip" data-act="safeok" style="margin-top:8px">Got it</button></div>`;
+      <div class="bannerbtn"><button class="chip" data-act="safeok">Got it</button></div></div>`;
   }
 
   // ---------- setup (three questions, then a preview) ----------
@@ -361,11 +363,15 @@
       return `<div class="srow wait">Set ${si + 1}: ${wr(e, s)}</div>`;
     }).join('');
     const last = pos === n - 1;
+    // a new exercise shows its pictures first (before any set is logged); the set controls follow
+    const picsFirst = ui.picsFirst = e.tag === 'new' && !anyDone && isOpen(e.exId, e.tag);
     return `<div class="row spread"><span class="small mut">${esc(c.name)} &middot; exercise ${pos + 1} of ${n}</span><div class="pills">${pills}</div></div>
+      ${restHTML()}
       <h1 style="margin-top:6px">${esc(ex.name)}</h1>
       <div class="scheme">${schemeText(e)}</div>
       ${lastLine(e)}
       ${briefLine(e)}
+      ${picsFirst ? howPanel(e.exId) : ''}
       <div class="sets">${rows}</div>
       ${allDone ? `<button class="ghost" data-act="addset" data-e="${ei}">+ Add another set</button>` : ''}
       <div class="row" style="margin-top:10px">
@@ -373,7 +379,7 @@
         ${!anyDone && canSwap(c.idx, slot, e) ? `<button class="chip" data-act="swapopen" data-key="${key}">${ui.swapKey === key ? 'Close' : 'Swap exercise'}</button>` : ''}
       </div>
       ${ui.swapKey === key ? swapList(c.idx, e.slot, ei) : ''}
-      ${isOpen(e.exId, e.tag) ? howPanel(e.exId) : ''}
+      ${!picsFirst && isOpen(e.exId, e.tag) ? howPanel(e.exId) : ''}
       <div class="row spread navrow">
         ${pos > 0 ? `<button class="ghost" data-act="prev">&larr; Previous</button>` : '<span></span>'}
         ${!allDone && !last ? `<button class="ghost" data-act="next">Skip this exercise &rarr;</button>` : ''}
@@ -518,7 +524,7 @@
   function keepSetVisible() {
     if (typeof document === 'undefined' || !document.querySelector || typeof window.scrollBy !== 'function') return;
     const bar = $('restbar'), act = document.querySelector('.active');
-    if (!bar || bar.hidden || !act || !act.getBoundingClientRect) return;
+    if (ui.picsFirst || !bar || bar.hidden || !act || !act.getBoundingClientRect) return;
     const over = act.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 8);
     if (over > 0) window.scrollBy(0, over);
   }
@@ -529,25 +535,28 @@
     const n = c.exercises.length, pos = clamp(c.pos || 0, 0, n - 1), e = c.exercises[pos];
     const act = e.sets.findIndex(x => !x.done);
     let btn;
-    if (act > -1) btn = `<button class="pri" data-act="done" data-e="${pos}" data-s="${act}">Log set ${act + 1}: ${wr(e, e.sets[act])}</button>`;
+    if (act > -1) btn = setOk(e, e.sets[act]) ? `<button class="pri" data-act="done" data-e="${pos}" data-s="${act}">Log set ${act + 1}: ${wr(e, e.sets[act])}</button>` : `<button class="pri" disabled>${EX[e.exId].bw ? 'Enter your reps to log' : 'Enter weight and reps to log'}</button>`;
     else if (pos === n - 1) btn = `<button class="pri" data-act="finish">Finish workout</button>`;
     else btn = `<button class="pri" data-act="next">Next: ${esc(EX[c.exercises[pos + 1].exId].name)} &rarr;</button>`;
-    const rest = c.rest ? `<div class="rest"><div class="grow"><div class="l">Rest</div><div class="t num" id="restTime"></div></div><button data-act="restadd">+30s</button><button data-act="restskip">Skip</button></div>` : '';
-    return rest + btn;
+    return btn;
+  }
+  function restHTML() {
+    const c = S.current;
+    return c && c.rest ? `<div class="rest stick" id="restbox"><div class="grow"><div class="l">Rest</div><div class="t num" id="restTime"></div></div><button data-act="restadd">+30s</button><button data-act="restskip">Skip</button></div>` : '';
   }
   function renderRest() {
     const bar = $('restbar'), html = logbarHTML();
     bar.hidden = !html; bar.innerHTML = html;
-    if (html) tick();
+    tick();
   }
   function tick() {
-    const r = S.current && S.current.rest, bar = $('restbar');
-    if (!r || bar.hidden) return;
+    const r = S.current && S.current.rest, box = $('restbox');
+    if (!r || !box) return;
     const left = Math.ceil((r.end - Date.now()) / 1000), t = $('restTime');
     if (!t) return;
-    if (left > 0) { t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); bar.classList.remove('over'); }
+    if (left > 0) { t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); box.classList.remove('over'); }
     else {
-      t.textContent = 'Go!'; bar.classList.add('over');
+      t.textContent = 'Go!'; box.classList.add('over');
       if (!r.beeped) { r.beeped = true; save(); beep(); }
     }
   }
@@ -667,12 +676,13 @@
       }
       case 'adj': {
         const s = curSet(el), e = S.current.exercises[num(el, 'e')], d = num(el, 'd');
-        if (el.dataset.f === 'w') s.w = Math.max(0, E.roundTo(s.w + d * E.stepKg(EX[e.exId], unit()), 0.01));
-        else s.r = Math.max(0, s.r + d);
+        if (el.dataset.f === 'w') s.w = clamp(E.roundTo(s.w + d * E.stepKg(EX[e.exId], unit()), 0.01), 0, MAXW);
+        else s.r = clamp(s.r + d, 0, MAXR);
         save(); break;
       }
       case 'done': {
         const ei = num(el, 'e'), si = num(el, 's'), e = S.current.exercises[ei], s = e.sets[si];
+        if (!s.done && !setOk(e, s)) break;   // needs reps (and a weight for loaded lifts)
         s.done = !s.done;
         if (s.done) {
           e.sets.forEach((t, i) => { if (i > si && !t.done) t.w = s.w; }); // later sets start from the weight you actually used
@@ -706,7 +716,7 @@
     const el = ev.target;
     if (el.dataset.act !== 'inp' || !S.current) return;
     const s = curSet(el);
-    if (el.dataset.f === 'w') s.w = parseW(el.value); else s.r = Math.max(0, parseInt(el.value, 10) || 0);
+    if (el.dataset.f === 'w') s.w = Math.min(MAXW, parseW(el.value)); else s.r = clamp(parseInt(el.value, 10) || 0, 0, MAXR);
     save();
   }
   // A backup file can come from anywhere: the app never writes text with < > " or `, and

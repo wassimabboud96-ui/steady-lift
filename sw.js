@@ -1,5 +1,5 @@
 // Offline cache: network first (so edits show up), cached copy when there is no signal.
-const CACHE = 'steady-v14';
+const CACHE = 'steady-v15';
 const FILES = ['./', 'index.html', 'style.css', 'data.js', 'engine.js', 'figures.js', 'pose3d.js', 'fig3d.js', 'lib/three.min.js', 'app.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

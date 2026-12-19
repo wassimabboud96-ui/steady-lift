@@ -150,10 +150,10 @@ body{padding-bottom:calc(var(--nav) + 190px)}
 .top{max-width:560px;margin:0 auto;padding:0 16px}.top[hidden]{display:none}
 .logbar[hidden]{display:none}
 .logbar .pri{margin-top:0;margin-bottom:0}
-.logbar.over .rest{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.logbar.over .rest .l{color:var(--on-acc)}
+.rest.over{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.rest.over .l{color:var(--on-acc)}
 .rest{padding:6px 12px;margin-bottom:8px}.rest .t{font-size:30px}.rest .l{font-size:12px}
 .rest button{min-height:44px}
-.logbar.over .rest button{background:#1a0c04;color:#fff;border-color:#1a0c04}
+.rest.over button{background:#1a0c04;color:#fff;border-color:#1a0c04}
 .stp .val input{width:100%;min-width:0;min-height:0;border:0;background:transparent;color:var(--ink);text-align:center;font-size:52px;padding:0;display:block}
 .stp .val{padding:6px 0}
 .reason{display:block}
@@ -223,3 +223,6 @@ button.big{min-height:62px;font-size:19px;font-weight:700;border-radius:16px;wid
 .bars.empty div{min-height:0;padding-top:0;line-height:44px}
 .verdict.quiet{font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--mut)}
 .lastset{color:var(--mut);font-size:15px;margin:2px 0 4px}
+
+.rest.stick{position:sticky;top:8px;z-index:5;margin:8px 0;box-shadow:var(--shadow)}
+.bannerbtn{margin-top:8px}
