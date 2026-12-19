@@ -31,7 +31,7 @@
     return unit() === 'lb' ? v / E.KG_LB : v;
   };
   const ctx = extra => Object.assign({
-    progress: S.progress, gap: E.gapDays(S.history, Date.now()), body: S.profile.body, level: S.profile.level, unit: unit(), fmt: fmtW
+    progress: S.progress, gap: E.gapDays(S.history, Date.now()), body: S.profile.body, guess: !!S.profile.bodyGuess, level: S.profile.level, unit: unit(), fmt: fmtW
   }, extra || {});
   const dateStr = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const wr = (e, s) => (EX[e.exId].bw ? `${s.r} reps` : `${fmtW(s.w)} &times; ${s.r}`);
@@ -78,7 +78,7 @@
       <button class="ghost" data-act="textoggle" data-ex="${exId}">${ui.text[exId] ? 'Hide steps and tips' : 'Steps and tips'}</button>
       ${ui.text[exId] ? textBlock(exId) : ''}</div>`;
   }
-  const isOpen = (id) => !!ui.open[id];
+  const isOpen = (id, tag) => (ui.open[id] !== undefined ? !!ui.open[id] : tag === 'new');
 
   function briefLine(e) {
     return `<div class="brief ${e.tag}"><span class="tagc ${e.tag}">${TAGLAB[e.tag] || ''}</span><b>${esc(e.brief || '')}</b>
@@ -108,6 +108,13 @@
     if (gap >= 14) return `<div class="banner warm"><b>Welcome back.</b> It's been ${gap} days. Today's weights are lighter on purpose, so you ease in. You're not behind, you're resuming.</div>`;
     if (gap === 0) return `<div class="banner">You already trained today. Another workout is fine, and so is resting.</div>`;
     return `<div class="banner">Last workout: ${gap} day${gap > 1 ? 's' : ''} ago. <b>Nothing to make up.</b> Just do the next one.</div>`;
+  }
+
+  function safetyNote(sess) {
+    if (S.profile.safe) return '';
+    const bar = sess.exercises.some(e => e.exId === 'squat_bb' || e.exId === 'hpush_bench');
+    return `<div class="banner warm"><b>Safety.</b> ${bar ? 'Set the rack safety arms (or ask a spotter) for squats and bench press. ' : ''}Muscle burn is normal; stop if you feel sharp or joint pain.
+      <button class="chip" data-act="safeok" style="margin-top:8px">Got it</button></div>`;
   }
 
   // ---------- setup (three questions, then a preview) ----------
@@ -159,11 +166,12 @@
       <dl class="sum"><dt>Goal</dt><dd>${LABEL.goal[prof.goal]}</dd><dt>Training with</dt><dd>${LABEL.equip[prof.equip]}</dd>
       <dt>Days a week</dt><dd>${prof.days}</dd></dl>
       ${prog.sessions.map(s => `<div class="card"><b>${esc(s.name)}</b><div class="small mut">${s.slots.map(x => esc(EX[x.exId].name)).join(' &middot; ')}</div></div>`).join('')}
-      <button class="chip" data-act="tune">${ui.tune ? 'Hide' : 'Optional: improve my starting weights'}</button>
-      ${ui.tune ? `<div class="card"><label class="f" style="margin-top:0">Experience</label>${chips('level', [['beginner', 'New to it'], ['some', 'Some'], ['exp', 'Experienced']], ui.ob.level)}
-        <label class="f">Units</label>${chips('unit', [['kg', 'kg'], ['lb', 'lb']], ui.ob.unit)}
+      <div class="card"><h2>Starting weights (optional)</h2>
+        <p class="small mut">Add your body weight and we pick fair starting weights. Leave it empty and we start light.</p>
         <label class="f" for="ob-body">Body weight (${ui.ob.unit})</label>
-        <input id="ob-body" type="number" inputmode="decimal" min="30" max="300" value="${ui.ob.body || ''}" placeholder="${ui.ob.unit === 'lb' ? '154' : '70'}"></div>` : '<p class="small mut">Starting weights are a guess. Your first workout adjusts them.</p>'}
+        <input id="ob-body" type="number" inputmode="decimal" min="30" max="300" value="${ui.ob.body || ''}" placeholder="${ui.ob.unit === 'lb' ? '154' : '70'}">
+        <label class="f">Units</label>${chips('unit', [['kg', 'kg'], ['lb', 'lb']], ui.ob.unit)}
+        <label class="f">Experience</label>${chips('level', [['beginner', 'New to it'], ['some', 'Some'], ['exp', 'Experienced']], ui.ob.level)}</div>
       <button class="pri" data-act="create">Start my plan</button>`;
   }
 
@@ -243,7 +251,7 @@
     let lines, btns = '', panel = '';
     if (c.step === 'ask') {
       lines = [{ t: 'Do you want to talk through today\u2019s workout, or do you already know it?', s: 'Talk it through, or start right away?' }];
-      btns = b('coachtalk', 'Talk me through it', 'pri') + b('coachknow', 'I know it, start', 'big');
+      btns = b('coachtalk', 'Talk me through it', 'pri') + b('coachknow', 'I know it, start', 'big') + b('coachnever', 'Skip this every time', 'ghost');
     } else if (c.step === 'plan') {
       lines = E.coachPlanLines(sess, mins);
       btns = b('coachgo', 'Continue', 'pri', 'data-to="change"');
@@ -292,7 +300,7 @@
       <h1 style="margin-top:2px">${esc(sess.name)}</h1>
       <p class="mut">About ${mins} minutes &middot; ${sess.exercises.length} exercises</p>
       ${gapNote()}
-      ${sess.exercises.map(e => previewRow(e, idx)).join('')}
+      ${(firstNew = (sess.exercises.find(x => x.tag === 'new') || {}).exId, '')}${safetyNote(sess)}${sess.exercises.map(e => previewRow(e, idx)).join('')}
       <div class="row" style="margin-top:12px">
         <button class="chip ${ui.short ? 'on' : ''}" data-act="short">${ui.short ? 'Short version: on' : 'Short on time?'}</button>
         <button class="chip" data-act="coachopen">Hear the plan</button>
@@ -300,8 +308,9 @@
       <div class="cta"><button class="pri" data-act="start">Start workout &middot; about ${mins} min</button></div>`;
   }
 
+  let firstNew = null;
   function previewRow(e, idx) {
-    const ex = EX[e.exId], open = ui.detail[e.exId], slot = S.program.sessions[idx].slots[e.slot];
+    const ex = EX[e.exId], open = ui.detail[e.exId] !== undefined ? ui.detail[e.exId] : e.exId === firstNew, slot = S.program.sessions[idx].slots[e.slot];
     const key = idx + ':' + e.slot, s0 = e.sets[0];
     return `<div class="card exrow">
       <div class="row spread" style="align-items:flex-start"><div><div class="ex-name">${esc(ex.name)}</div>
@@ -321,6 +330,13 @@
     return `<div class="fld"><label>${label}</label><div class="stp big"><button data-act="adj" data-e="${ei}" data-s="${si}" data-f="${f}" data-d="-1" aria-label="Decrease ${label.toLowerCase()}">&minus;</button>
       <div class="val"><input class="num" inputmode="${f === 'w' ? 'decimal' : 'numeric'}" data-act="inp" data-e="${ei}" data-s="${si}" data-f="${f}" value="${value}" aria-label="${label}"><small>${suffix}</small></div>
       <button data-act="adj" data-e="${ei}" data-s="${si}" data-f="${f}" data-d="1" aria-label="Increase ${label.toLowerCase()}">+</button></div></div>`;
+  }
+
+  function lastLine(e) {
+    const pv = S.progress[e.exId];
+    if (!pv || !pv.last || !pv.last.length) return '';
+    const txt = EX[e.exId].bw ? pv.last.map(s => s.r).join(', ') + ' reps' : fmtW(pv.w) + ' &times; ' + pv.last.map(s => s.r).join(', ');
+    return `<div class="lastset">Last time: ${txt}</div>`;
   }
 
   function sessionView() {
@@ -348,6 +364,7 @@
     return `<div class="row spread"><span class="small mut">${esc(c.name)} &middot; exercise ${pos + 1} of ${n}</span><div class="pills">${pills}</div></div>
       <h1 style="margin-top:6px">${esc(ex.name)}</h1>
       <div class="scheme">${schemeText(e)}</div>
+      ${lastLine(e)}
       ${briefLine(e)}
       <div class="sets">${rows}</div>
       ${allDone ? `<button class="ghost" data-act="addset" data-e="${ei}">+ Add another set</button>` : ''}
@@ -426,7 +443,7 @@
     const line1 = best
       ? `Your ${esc(EX[best.id].name.toLowerCase())} is up about <span class="num">${dispNum(best.gain)} ${unit()}</span> since ${dateStr(best.since)}.`
       : S.history.length < 2 ? 'Finish a few workouts and your progress shows up here.' : 'Keep going. Strength builds slowly, and a flat week is normal.';
-    return `<p class="verdict">${line1}</p><p class="mut">${total} workout${total === 1 ? '' : 's'} in the last 4 weeks.</p>`;
+    return `<p class="verdict${best ? '' : ' quiet'}">${line1}</p><p class="mut">${total} workout${total === 1 ? '' : 's'} in the last 4 weeks.</p>`;
   }
 
   function viewProgress() {
@@ -449,7 +466,7 @@
     return `<h1>Progress</h1>
       <div class="card"><h2>How you're doing</h2>${verdict(now, total)}</div>
       <div class="card"><h2>Workouts per week</h2><p class="mut small">Your plan aims for ${S.program.days} a week, but missing a week resets nothing.</p>
-        <div class="bars">${wk.map(n => `<div class="${n ? '' : 'z'}" style="height:${Math.max(8, n / mx * 100)}%">${n}</div>`).join('')}</div>
+        <div class="bars${total ? '' : ' empty'}">${wk.map(n => `<div class="${n ? '' : 'z'}" style="height:${Math.max(8, n / mx * 100)}%">${n}</div>`).join('')}</div>
         <div class="row spread small mut"><span>3 weeks ago</span><span>this week</span></div></div>
       <div class="card"><h2>Strength over time</h2>${trend}</div>
       ${top.length ? `<div class="card"><h2>Your strongest lifts</h2><p class="small mut">Rough estimate of the most you could lift once.</p><table>${top.map(t => `<tr><td>${esc(EX[t.id].name)}</td><td>about ${dispNum(t.v)} ${unit()}</td></tr>`).join('')}</table></div>` : ''}
@@ -465,13 +482,13 @@
   // ---------- settings ----------
   function viewSettings() {
     if (!S.profile) return onboarding();
-    const o = ui.edit || (ui.edit = Object.assign({}, S.profile, { days: S.program.days, goal: S.program.goal, equip: S.program.equip, body: dispNum(S.profile.body) }));
+    const o = ui.edit || (ui.edit = Object.assign({}, S.profile, { days: S.program.days, goal: S.program.goal, equip: S.program.equip, body: S.profile.bodyGuess ? '' : dispNum(S.profile.body) }));
     return `<h1>Settings</h1>
       <div class="card"><h2>Your plan</h2>${profileForm(o)}
         <button class="pri" data-act="rebuild">Update plan</button>
         <p class="small mut">Your history and progress are kept. Weights for exercises you keep carry over; swaps you made are reset.</p></div>
       <div class="card"><h2>Coach talk</h2>
-        <p class="small mut">Before a workout, Steady can talk you through the plan and last time's weights. It uses the most natural voice your browser offers. Some of these (Edge "Natural", Google voices) are made online, so the spoken line goes to Microsoft or Google. Turn off Speak aloud to avoid that; captions still show.</p>
+        <p class="small mut">Before a workout, Steady can talk you through the plan and last time's weights. Your browser's voice reads the lines. Some voices (Edge "Natural", Google) work online, so those lines are sent to Microsoft or Google. Turn Speak aloud off to keep everything on this device; captions still show.</p>
         <label class="f">When I tap Start</label>
         <div class="chips">${[['ask', 'Always ask'], ['talk', 'Always talk'], ['never', 'Never talk']].map(([v, l]) => `<button class="chip ${coachMode() === v ? 'on' : ''}" data-act="setcoach" data-k="coach" data-v="${v}" aria-pressed="${coachMode() === v}">${l}</button>`).join('')}</div>
         <label class="f">Speak aloud</label>
@@ -488,6 +505,7 @@
   function render() {
     const views = { today: viewToday, progress: viewProgress, plan: viewPlan, settings: viewSettings };
     $('app').innerHTML = views[tab]();
+    $('nav').hidden = !S.profile;
     $('nav').innerHTML = TABS.map(([k, l, ic]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-t="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ICO(ic)}${l}</button>`).join('');
     const hd = document.querySelector && document.querySelector('.top'); if (hd) hd.hidden = !!(S.current && tab === 'today');
     renderRest();
@@ -542,7 +560,7 @@
   function createProfile(o) {
     const raw = parseFloat(o.body);
     const bodyKg = isFinite(raw) && raw > 20 ? (o.unit === 'lb' ? raw / E.KG_LB : raw) : 70;
-    return { goal: o.goal, days: Number(o.days), equip: o.equip, level: o.level, unit: o.unit, body: bodyKg };
+    return { goal: o.goal, days: Number(o.days), equip: o.equip, level: o.level, unit: o.unit, body: bodyKg, bodyGuess: !(isFinite(raw) && raw > 20) };
   }
 
   function startSession(idx) {
@@ -594,7 +612,9 @@
           const n = parseFloat(String(o.body).replace(',', '.'));
           if (isFinite(n) && n > 0) o.body = String(Math.round((el.dataset.v === 'lb' ? n * E.KG_LB : n / E.KG_LB) * 10) / 10);
         }
-        o[el.dataset.k] = el.dataset.k === 'days' ? Number(el.dataset.v) : el.dataset.v; break;
+        o[el.dataset.k] = el.dataset.k === 'days' ? Number(el.dataset.v) : el.dataset.v;
+        if (el.dataset.k === 'unit' && S.profile && tab === 'settings') { S.profile.unit = el.dataset.v; save(); }   // weights switch at once
+        break;
       }
       case 'skipsetup': S.profile = createProfile(ui.ob); S.program = E.buildProgram(S.profile); ui.started = false; ui.top = true; save(); break;
       case 'obstart': ui.started = true; ui.step = 0; ui.top = true; break;
@@ -604,9 +624,10 @@
       case 'create': { const b = $('ob-body'); if (b) ui.ob.body = b.value; S.profile = createProfile(ui.ob); S.program = E.buildProgram(S.profile); ui.step = 0; ui.started = false; ui.tune = false; ui.top = true; save(); break; }
       case 'rebuild': {
         const p = createProfile(Object.assign({}, ui.edit, { body: $('ob-body').value }));
-        if (S.profile.coach) p.coach = S.profile.coach; if (S.profile.speak === false) p.speak = false;
+        if (S.profile.coach) p.coach = S.profile.coach; if (S.profile.speak === false) p.speak = false; if (S.profile.safe) p.safe = true;
         S.profile = p; S.program = E.buildProgram(p); ui.edit = null; save(); tab = 'today'; break;
       }
+      case 'safeok': S.profile.safe = true; save(); break;
       case 'short': ui.short = !ui.short; break;
       case 'pick': S.program.nextIdx = num(el, 'i'); ui.pickOpen = false; ui.top = true; save(); break;
       case 'pickopen': ui.pickOpen = !ui.pickOpen; break;
@@ -620,6 +641,7 @@
       case 'coachknow': case 'coachstart': coachClose(); startSession(S.program.nextIdx % S.program.sessions.length); break;
       case 'coachgo': coachGo(el.dataset.to); break;
       case 'coachskip': coachClose(); break;
+      case 'coachnever': S.profile.coach = 'never'; save(); coachClose(); startSession(S.program.nextIdx % S.program.sessions.length); break;
       case 'coachreplay': ui.coach.mute = false; ui.coach.say = true; break;
       case 'coachmute': ui.coach.mute = !ui.coach.mute; if (ui.coach.mute) stopSpeech(); else ui.coach.say = true; break;
       case 'coachswapask': ui.coach.pick = ui.coach.pick === 'swap' ? null : 'swap'; ui.coach.slot = null; stopSpeech(); break;
@@ -631,7 +653,7 @@
       case 'how': ui.open[el.dataset.ex] = !isOpen(el.dataset.ex, el.dataset.tag); break;
       case 'textoggle': ui.text[el.dataset.ex] = !ui.text[el.dataset.ex]; break;
       case 'why': ui.why[el.dataset.ex] = !ui.why[el.dataset.ex]; break;
-      case 'detail': ui.detail[el.dataset.ex] = !ui.detail[el.dataset.ex]; break;
+      case 'detail': ui.detail[el.dataset.ex] = ui.detail[el.dataset.ex] === undefined ? el.dataset.ex !== firstNew : !ui.detail[el.dataset.ex]; break;
       case 'swapopen': ui.swapKey = ui.swapKey === el.dataset.key ? null : el.dataset.key; break;
       case 'swappick': {
         const si = num(el, 'si'), slotI = num(el, 'slot'), ei = num(el, 'e');
@@ -668,7 +690,7 @@
       case 'finish': finishSession(); ui.top = true; break;
       case 'closesum': ui.summary = null; ui.top = true; break;
       case 'discard': if (ui.pending === 'discard') { S.current = null; ui.pending = null; save(); } else ui.pending = 'discard'; break;
-      case 'logbw': { const v = parseW($('bw-in').value); if (v > 20) { S.bodyLog.push({ ts: Date.now(), kg: v }); S.profile.body = v; save(); } break; }
+      case 'logbw': { const v = parseW($('bw-in').value); if (v > 20) { S.bodyLog.push({ ts: Date.now(), kg: v }); S.profile.body = v; S.profile.bodyGuess = false; save(); } break; }
       case 'export': {
         const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
         const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob);

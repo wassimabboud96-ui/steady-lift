@@ -212,3 +212,14 @@ button.big{min-height:62px;font-size:19px;font-weight:700;border-radius:16px;wid
   .figs3 figure.bad .stage{aspect-ratio:16/10}
 }
 @media (prefers-reduced-motion:reduce){.hint3{transition:none}}
+
+/* review fixes (2026-12-20) */
+.nav[hidden]{display:none}
+.prow .row.spread{flex-wrap:nowrap;align-items:flex-start}
+.prow .row.spread>div:first-child{flex:1;min-width:0}
+.prow .row.spread>.row{flex:none;flex-wrap:nowrap;gap:6px}
+.prow .chip{padding:8px 12px}
+.bars.empty{height:44px}
+.bars.empty div{min-height:0;padding-top:0;line-height:44px}
+.verdict.quiet{font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--mut)}
+.lastset{color:var(--mut);font-size:15px;margin:2px 0 4px}

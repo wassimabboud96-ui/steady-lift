@@ -81,7 +81,8 @@
   function startWeight(ex, ctx) {
     if (ex.bw) return 0;
     const step = stepKg(ex, ctx.unit);
-    return Math.max(step, roundTo(ex.start * ctx.body * (LEVEL[ctx.level] || 1), step));
+    // no body weight entered: the 70 kg stand-in is only a guess, so start lighter (about an empty bar)
+    return Math.max(step, roundTo(ex.start * ctx.body * (LEVEL[ctx.level] || 1) * (ctx.guess ? 0.5 : 1), step));
   }
 
   // The heart of the product: one deterministic target per exercise, with a plain reason.
@@ -95,7 +96,7 @@
         tag: 'new', sets: mk(w, [sc.lo]),
         reason: ex.bw
           ? `First time: do ${sc.lo} or more clean reps per set and stop about 2 reps before you'd fail. Next session adds a rep.`
-          : `First time: ${fmt(w)} is a starting guess from your body weight. Pick a weight where the last rep of each set is hard but your form holds. Change it if it's off; the next session adapts.`
+          : `First time: ${fmt(w)} is ${ctx.guess ? 'a careful, light starting guess (no body weight entered)' : 'a starting guess from your body weight'}. Pick a weight where the last rep of each set is hard but your form holds. Change it if it's off; the next session adapts.`
       };
     }
     const last = st.last || [];
